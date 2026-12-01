@@ -337,6 +337,7 @@
     cx.drawImage(off, 0, 0, W - 2, H - 2, 0, 0, cv.width, cv.height);
   }
   function oars(){
+    if (touch) return;   /* 手机上不自动划桨，只在点的地方起涟漪 */
     var y = innerHeight * (.62 + Math.random() * .1);
     drop(innerWidth * .22, y, 3, 420);
     drop(innerWidth * .78, y + (Math.random() * 20 - 10), 3, 420);
