@@ -20,15 +20,15 @@
     --pad:clamp(20px,5vw,72px);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{background:var(--deep)}
+  html{background:linear-gradient(#0f1828,#2b374b) fixed #2b374b}
   body{color:var(--gao);font-family:var(--sans);font-weight:300;overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none}
   body.open{overflow:hidden}
   a{color:inherit;text-decoration:none}
   button{font-family:inherit;cursor:pointer;background:none;border:none;color:inherit}
   ::selection{background:var(--hao);color:var(--night)}
 
-  #water{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;transition:filter .5s}
-  #fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:40;pointer-events:none}
+  #water{position:fixed;inset:0;width:100%;height:100%;z-index:0;transition:filter .5s}
+  #fx{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
 
 
   main{position:relative;z-index:2}
@@ -91,6 +91,7 @@
   .end .links a{opacity:.75;transition:color .25s,border-color .25s}
   .end .links a:hover{color:var(--hao);opacity:1}
   .contact{position:relative;z-index:5;padding:clamp(72px,12vh,120px) var(--pad) 36px}
+  @media (pointer:coarse){ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent} }
   .c-row{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(242,236,222,.16);border-bottom:1px solid rgba(242,236,222,.16)}
   .c-item{display:flex;flex-direction:column;align-items:center;gap:14px;padding:clamp(36px,6vh,56px) 16px;color:var(--gao);transition:color .25s,background .35s}
   .c-item + .c-item{border-left:1px solid rgba(242,236,222,.16)}
@@ -244,7 +245,7 @@
 <footer class="contact">
   <div class="c-row">
     <a class="c-item" href="mailto:zqiu07@outlook.com"><small>Email</small><span>zqiu07@outlook.com</span></a>
-    <a class="c-item" href="https://www.linkedin.com/in/zihan-qiu-b97223326" target="_blank" rel="noopener"><small>LinkedIn</small><span>Zihan Qiu <i>↗</i></span></a>
+    <a class="c-item" href="https://www.linkedin.com/in/zihan-qiu-b97223326" target="_blank" rel="noopener"><small>LinkedIn</small><span>Zihan Qiu</span></a>
   </div>
   <div class="foot"><span>© 2026 Anita</span><span>still figuring it out.</span></div>
 </footer>
@@ -294,8 +295,8 @@
     lastW = innerWidth;
     var vh = touch ? Math.max(innerHeight, screen.height || 0) : innerHeight;
     var dpr = Math.min(devicePixelRatio || 1, 2);
-    cv.width = innerWidth * dpr; cv.height = vh * dpr; cv.style.height = vh + 'px';
-    fc.width = innerWidth * dpr; fc.height = vh * dpr; fc.style.height = vh + 'px'; fxc.setTransform(dpr,0,0,dpr,0,0);
+    cv.width = innerWidth * dpr; cv.height = vh * dpr; cv.style.height = touch ? vh + 'px' : '';
+    fc.width = innerWidth * dpr; fc.height = vh * dpr; fc.style.height = touch ? vh + 'px' : ''; fxc.setTransform(dpr,0,0,dpr,0,0);
     S = touch ? 2 : 4;
     W = Math.ceil(innerWidth / S) + 2; H = Math.ceil(vh / S) + 2;
     A = new Float32Array(W * H); B = new Float32Array(W * H);
@@ -406,12 +407,14 @@
     it.addEventListener('mouseleave', clearLit);
   });
   var holdT = null, chiT = null, hx = 0, hy = 0;
-  function enter(){ body.classList.add('zhuihao', 'chi'); spark(hx, hy, 40); }
+  var held = false;
+  function enter(){ held = true; body.classList.add('zhuihao', 'chi'); spark(hx, hy, 40); }
   function leave(){ clearTimeout(holdT); clearTimeout(chiT); holdT = chiT = null; body.classList.remove('zhuihao', 'chi'); }
   addEventListener('pointerdown', function(e){
+    held = false;
     if (body.classList.contains('open') || e.target.closest('a,button')) return;
     drop(e.clientX, e.clientY, 3, 320);
-    if (e.target.closest('.item')) return;
+    if (e.target.closest('.item') && !touch) return;
     hx = e.clientX; hy = e.clientY; clearTimeout(holdT); holdT = setTimeout(enter, 450);
   });
   addEventListener('pointermove', function(e){ if (holdT && !body.classList.contains('zhuihao') && Math.hypot(e.clientX - hx, e.clientY - hy) > 12){ clearTimeout(holdT); holdT = null; } }, {passive:true});
@@ -421,7 +424,7 @@
     if (e.key === 'Escape') closeD();
   });
   addEventListener('keyup', function(e){ if (e.code === 'Space') leave(); });
-  addEventListener('contextmenu', function(e){ if (body.classList.contains('zhuihao')) e.preventDefault(); });
+  addEventListener('contextmenu', function(e){ if (touch || body.classList.contains('zhuihao')) e.preventDefault(); });
 
   /* ================= 金属：点开项目 ================= */
   var det = document.getElementById('detail'), svg = document.getElementById('slash');
@@ -521,7 +524,7 @@
     }, 820);
   }
   document.querySelectorAll('.item').forEach(function(it){
-    it.addEventListener('click', function(e){ openD(it.dataset.d, it.dataset.type, e.clientX, e.clientY); });
+    it.addEventListener('click', function(e){ if (held){ held = false; return; } openD(it.dataset.d, it.dataset.type, e.clientX, e.clientY); });
   });
   document.getElementById('dClose').addEventListener('click', closeD);
 
