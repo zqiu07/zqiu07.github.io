@@ -287,18 +287,23 @@
   var cv = document.getElementById('water'), cx = cv.getContext('2d');
   var off = document.createElement('canvas'), ox = off.getContext('2d');
   var fc = document.getElementById('fx'), fxc = fc.getContext('2d'), P = [], wire = [];
-  var S = 4, W, H, A, B, img;
+  var S = 4, W, H, A, B, img, lastW = 0;
+  var touch = matchMedia('(pointer: coarse)').matches;
   function size(){
+    if (touch && innerWidth === lastW) return;   /* 手机地址栏伸缩只改高度，不重置水面 */
+    lastW = innerWidth;
+    var vh = touch ? Math.max(innerHeight, screen.height || 0) : innerHeight;
     var dpr = Math.min(devicePixelRatio || 1, 2);
-    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
-    fc.width = innerWidth * dpr; fc.height = innerHeight * dpr; fxc.setTransform(dpr,0,0,dpr,0,0);
-    S = innerWidth < 760 ? 3 : 4;
-    W = Math.ceil(innerWidth / S) + 2; H = Math.ceil(innerHeight / S) + 2;
+    cv.width = innerWidth * dpr; cv.height = vh * dpr; cv.style.height = vh + 'px';
+    fc.width = innerWidth * dpr; fc.height = vh * dpr; fc.style.height = vh + 'px'; fxc.setTransform(dpr,0,0,dpr,0,0);
+    S = touch ? 2 : 4;
+    W = Math.ceil(innerWidth / S) + 2; H = Math.ceil(vh / S) + 2;
     A = new Float32Array(W * H); B = new Float32Array(W * H);
     off.width = W; off.height = H; img = ox.createImageData(W, H);
   }
   size(); addEventListener('resize', size);
   function drop(x, y, r, s){
+    r = Math.round(r * 4 / S);
     var gx = Math.round(x / S), gy = Math.round(y / S);
     for (var j = -r; j <= r; j++) for (var i = -r; i <= r; i++){
       var xx = gx + i, yy = gy + j;
@@ -368,7 +373,7 @@
   }
   var amb = 0;
   function loop(now){
-    if (++amb % 70 === 0) drop(Math.random() * innerWidth, Math.random() * innerHeight, 1, 90);
+    if (!touch && ++amb % 70 === 0) drop(Math.random() * innerWidth, Math.random() * innerHeight, 1, 90);
     step(); drawFx(now || performance.now()); requestAnimationFrame(loop);
   }
   if (!reduce){ setTimeout(oars, 500); requestAnimationFrame(loop); } else { step(); }
@@ -378,7 +383,7 @@
     var now = performance.now(), x = e.clientX, y = e.clientY;
     if (lx !== null){
       var dist = Math.hypot(x - lx, y - ly), v = dist / Math.max(now - lt, 1);
-      if (dist > 1) drop(x, y, 2, Math.min(dist, 60) * 3);
+      if (dist > 1 && e.pointerType === 'mouse') drop(x, y, 2, Math.min(dist, 60) * 3);
       if (e.pointerType === 'mouse' && !looking() && !body.classList.contains('open')){
         if (v > 2.6) flicking = true; else if (v < 1.1) flicking = false;
         if (flicking){ if (!wire.length) wire.push({x:lx, y:ly, t:now}); wire.push({x:x, y:y, t:now}); }
