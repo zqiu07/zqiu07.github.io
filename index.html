@@ -134,12 +134,13 @@
   .d-img{opacity:.9;clip-path:inset(0 100% 0 0);filter:drop-shadow(0 0 6px rgba(159,214,255,.25))}
   #detail.shown .d-img{clip-path:inset(0 0 0 0);transition:clip-path 1.6s cubic-bezier(.45,0,.2,1) .15s}
   #detail.shown .d-icon *{stroke-dashoffset:0;transition:stroke-dashoffset 1.6s cubic-bezier(.45,0,.2,1) .15s}
-  @media (max-width:1100px){ .d-icon{position:static;transform:none;width:72px;margin-bottom:22px} .d-icon *{stroke-width:1.1} .d-img{width:120px} }
+  @media (max-width:1100px){ .d-body{padding-top:96px} .d-icon{position:static;transform:none;width:72px;margin-bottom:22px} .d-icon *{stroke-width:1.1} .d-img{width:120px} }
   .d-link{display:inline-flex;gap:10px;align-items:center;margin-top:32px;padding:12px 22px;border:1px solid rgba(159,214,255,.45);color:var(--hao);font-size:12px;letter-spacing:.2em;text-transform:uppercase;transition:background .25s,color .25s}
   .d-link:hover{background:var(--hao);color:var(--night)}
   .d-link i{font-style:normal}
-  .d-close{position:absolute;top:18px;right:var(--pad);z-index:3;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gao);opacity:.7;padding:6px 0;transition:opacity .2s}
-  .d-close:hover{opacity:1}
+  .d-close{position:absolute;top:18px;left:var(--pad);z-index:3;display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--gao);opacity:.85;padding:9px 16px 9px 12px;border:1px solid rgba(242,236,222,.22);border-radius:999px;background:rgba(12,19,34,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .2s,border-color .2s,color .2s}
+  .d-close i{font-style:normal;font-size:14px;letter-spacing:0}
+  .d-close:hover{opacity:1;color:var(--hao);border-color:rgba(159,214,255,.5)}
   .d-close:focus{outline:none}
   .d-close:focus-visible{outline:none;color:var(--hao);opacity:1}
   .shake main{animation:shake .28s linear}
@@ -255,7 +256,7 @@
   <div class="half a" id="halfA"></div>
   <div class="half b" id="halfB"></div>
   <svg id="slash"></svg>
-  <button class="d-close" id="dClose">close</button>
+  <button class="d-close" id="dClose" aria-label="Back to all projects"><i>←</i>back</button>
   <div class="d-body" id="dBody"></div>
 </div>
 
@@ -495,6 +496,7 @@
   var cutX = 0, cutY = 0;
   function openD(k, type, x0, y0){
     if (busy || !D[k] || det.classList.contains('on')) return; busy = true; cutX = x0; cutY = y0;
+    try { history.pushState({d:k}, ''); pushed = true; } catch (err) { pushed = false; }
     leave(); clearLit();
     fill(k); svg.innerHTML = ''; cutClip(x0, y0);
     det.classList.add('on'); det.setAttribute('aria-hidden', 'false');
@@ -516,8 +518,13 @@
       busy = false; document.getElementById('dClose').focus({preventScroll:true});
     }, dur + 640);
   }
-  function closeD(){
-    if (busy || !det.classList.contains('on')) return; busy = true;
+  var pushed = false;
+  function closeD(fromHistory){
+    if (!det.classList.contains('on')) return;
+    if (!fromHistory && pushed){ pushed = false; history.back(); return; }   /* 走浏览器返回，popstate 再关 */
+    pushed = false;
+    if (busy){ setTimeout(function(){ closeD(true); }, 120); return; }
+    busy = true;
     det.classList.remove('shown'); hB.style.visibility = ''; cutClip(cutX, cutY);
     svg.innerHTML = '';
     setTimeout(function(){ det.classList.remove('joined'); }, 160);
@@ -529,7 +536,8 @@
   document.querySelectorAll('.item').forEach(function(it){
     it.addEventListener('click', function(e){ if (held){ held = false; return; } openD(it.dataset.d, it.dataset.type, e.clientX, e.clientY); });
   });
-  document.getElementById('dClose').addEventListener('click', closeD);
+  document.getElementById('dClose').addEventListener('click', function(){ closeD(); });
+  addEventListener('popstate', function(){ if (det.classList.contains('on')) { pushed = false; closeD(true); } });
 
   /* ================= 划桨计数 & 出现 ================= */
   var scenes = [].slice.call(document.querySelectorAll('.scene'));
